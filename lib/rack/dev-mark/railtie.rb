@@ -20,7 +20,11 @@ module Rack
             racks << theme
           end
 
-          app.config.middleware.send(insert_method, *racks)
+          params = {}
+          if csp_nonce = config.rack_dev_mark.csp_nonce
+            params[:csp_nonce] = csp_nonce
+          end
+          app.config.middleware.send(insert_method, *racks, **params)
         end
       end
 

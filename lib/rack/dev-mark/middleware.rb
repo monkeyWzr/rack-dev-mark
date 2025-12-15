@@ -4,13 +4,14 @@ module Rack
       include Rack::Utils
       include Rack::DevMark::Utils
 
-      def initialize(app, themes = [:title, :github_fork_ribbon])
+      def initialize(app, themes = [:title, :github_fork_ribbon], csp_nonce: nil)
         @app = app
         @themes = [themes].flatten.map do |theme|
           theme.is_a?(Symbol) ? Rack::DevMark::Theme.const_get(camelize(theme.to_s)).new : theme
         end
         @revision = Rack::DevMark.revision
         @timestamp = Rack::DevMark.timestamp
+        @csp_nonce = csp_nonce
       end
 
       def call(env)
@@ -22,12 +23,15 @@ module Rack
 
         headers['X-Rack-Dev-Mark-Env'] = CGI.escape Rack::DevMark.env
 
+        csp_nonce = @csp_nonce.is_a?(String) ? @csp_nonce : @csp_nonce&.call(env, headers)
+        csp_nonce ||= env["action_dispatch.content_security_policy_nonce"]
+        
         redirect = 300 <= status.to_i && status.to_i < 400
         if !redirect && !Rack::DevMark.tmp_disabled && read_headers['Content-Type'].to_s =~ %r{\btext/html\b}i
           new_body = +''
           response.each do |b|
             begin
-              new_body << insert_dev_marks(b)
+              new_body << insert_dev_marks(b, csp_nonce: csp_nonce)
             rescue => e
               $stderr.write %Q|Failed to insert dev marks: #{e.message}\n  #{e.backtrace.join("  \n")}|
             end
@@ -42,9 +46,9 @@ module Rack
 
       private
 
-      def insert_dev_marks(body)
+      def insert_dev_marks(body, csp_nonce: nil)
         @themes.each do |theme|
-          body = theme.insert_into(body, Rack::DevMark.env, revision: @revision, timestamp: @timestamp)
+          body = theme.insert_into(body, Rack::DevMark.env, revision: @revision, timestamp: @timestamp, csp_nonce: csp_nonce)
         end
         body
       end

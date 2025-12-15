@@ -1,7 +1,7 @@
 module Rack
   module DevMark
     class RailsOptions
-      attr_accessor :env, :enable, :theme
+      attr_accessor :env, :enable, :theme, :csp_nonce
 
       alias_method :custom_theme, :theme
       alias_method :custom_theme=, :theme=

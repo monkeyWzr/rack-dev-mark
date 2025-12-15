@@ -172,6 +172,36 @@ ja:
 
 Then, you will get translated string on the pages!
 
+## Content Security Policy (CSP)
+
+rack-dev-mark uses inline style/script tags.
+Some apps might enable [CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) which does not allow inline style/script tags. you can pass the proper nonce to rack-dev-mark to make it work.
+
+
+
+### For Rack App
+
+```ruby
+use Rack::DevMark::Middleware, csp_nonce: "your-nonce"
+# or pass a proc, which has access to env hash and response headers
+# use Rack::DevMark::Middleware, csp_nonce: -> (env, headers) { env[:csp_nonce] }
+```
+
+
+### For Rails App
+
+In `config/application.rb`
+
+```ruby
+module MyApp
+  class Application < Rails::Application
+    config.rack_dev_mark.csp_nonce = "your-nonce"
+    # or pass a proc, which has access to env hash and response headers
+    # config.rack_dev_mark.csp_nonce = -> (env, headers) { env[:csp_nonce] }
+  end
+end
+```
+
 ## Custom Theme
 
 Although the default themes are `title` and `github_fork_ribbon`, you can create your own themes inheriting `Rack::DevMark::Theme::Base`.

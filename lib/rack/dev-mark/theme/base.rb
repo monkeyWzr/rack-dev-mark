@@ -13,9 +13,26 @@ module Rack
 
         private
 
-        def stylesheet_link_tag(path)
-          %Q~<style>#{::File.open(::File.join(::File.dirname(__FILE__), '../../../../vendor/assets/stylesheets', path)).read}</style>~
+        def stylesheet_link_tag(path, params = {})
+          csp_nonce = params[:csp_nonce] ? " nonce='#{params[:csp_nonce]}'" : ''
+          %Q~<style#{csp_nonce}>#{::File.open(::File.join(::File.dirname(__FILE__), '../../../../vendor/assets/stylesheets', path)).read}</style>~
         end
+
+        def script_tag(wrapper_id, params = {})
+          csp_nonce = params[:csp_nonce] ? " nonce='#{params[:csp_nonce]}'" : ''
+          <<~SCRIPT
+            <script#{csp_nonce}>
+              (function() {
+                var devMark = document.getElementById("#{wrapper_id}");
+                if (!devMark) return; 
+                devMark.addEventListener("click", function(event) {
+                  event.target.style.display = 'none';
+                })
+              })();
+            </script>
+          SCRIPT
+        end
+
 
         def gsub_tag_content(html, name, &block)
           String.new(html).gsub(%r{(<#{name}\s*[^>]*>)([^<]*)(</#{name}>)}im) do
